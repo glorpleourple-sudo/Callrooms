@@ -83,17 +83,15 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var
 #call{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 #cname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px}
-#shared{flex:1;min-height:0;width:100%;object-fit:contain}
 #call .people{max-height:100%;overflow-y:auto;gap:20px}
 #call .people li{width:128px}
 #call .av{width:96px;height:96px;font-size:30px}
-#call.sharing #stage .people{align-self:flex-start;flex:none;flex-wrap:nowrap;max-width:100%;overflow-x:auto;justify-content:flex-start;gap:8px}
-#call.sharing .people li{width:72px;flex:none;font-size:12px}
-#call.sharing .av{width:48px;height:48px;font-size:16px}
 #kmsg{text-align:center;margin:0}
 .bar{display:flex;justify-content:center;gap:12px;padding:12px 12px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
 .bar button{height:56px;min-width:56px;border-radius:28px;border:1px solid var(--border);background:var(--btn2);color:var(--text);font:inherit;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .bar .red{background:#d62a2a;color:#fff;border-color:transparent;padding:0 24px}
+.bar #ai.on{background:var(--ring);color:#0d1117;border-color:transparent}
+.bar #ai:disabled{opacity:.5;cursor:default}
 #mute .off,#mute.muted .on{display:none}
 #mute.muted .off{display:block}
 .people{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
@@ -170,17 +168,14 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var
   <section id="call" hidden>
     <h1 id="cname"></h1>
     <div id="stage">
-      <img id="shared" alt="Shared image" hidden>
       <ul class="people" id="who"></ul>
     </div>
     <div class="msg" id="kmsg" role="alert"></div>
     <div class="bar">
       <button id="mute" type="button" aria-label="Mute"><svg class="on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0014 0v-1M12 18v4"/></svg><svg class="off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0014 0v-1M12 18v4"/><path d="M3 3l18 18"/></svg></button>
-      <button id="pick" type="button" aria-label="Share an image"><svg class="" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
-      <button id="stop" class="red" type="button" hidden><svg class="" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Stop Share</button>
+      <button id="ai" type="button" aria-label="Add AI">AI</button>
       <button id="leave" class="red" type="button"><svg class="" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 13.3a16 16 0 003.4 2.6l1.3-1.3a2 2 0 012.1-.4l2.8.7a2 2 0 011.7 2v3a2 2 0 01-2.2 2 20 20 0 01-8.6-3 19 19 0 01-3.2-2.7M5.2 14.5A20 20 0 012 4.2 2 2 0 014 2h3a2 2 0 012 1.7l.7 2.8a2 2 0 01-.4 2.1L8 9.9M22 2L2 22"/></svg>End</button>
     </div>
-    <input type="file" id="file" accept="image/*" hidden>
     <div id="audios"></div>
   </section>
 </main>
@@ -280,16 +275,38 @@ function show(id){ document.body.classList.toggle("incall", id === "call"); ["au
 
 /* watch each room's presence without joining it, to show who is inside */
 let watchers = [], loads = 0;
+/* sounds are generated here, so there are no audio files; browsers allow them only after a tap */
+const unlock = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== "running") ac.resume(); };
+document.addEventListener("pointerdown", unlock); document.addEventListener("keydown", unlock);
+function tone(freq, at, len, type = "sine"){
+  if (!ac || ac.state !== "running") return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+  o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .02);
+  g.gain.setValueAtTime(.12, t + len - .05); g.gain.linearRampToValueAtTime(0, t + len);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+}
+const ring = () => [0, .6, 2, 2.6].forEach(at => { tone(440, at, .4); tone(480, at, .4); });
+function pop(at){
+  if (!ac || ac.state !== "running") return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+  o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(70, t + .06);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + .07);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .08);
+}
+/* bu-da-lah */
+const joinSound = () => [[392, 0, .07], [523, .08, .07], [784, .16, .2]].forEach(n => { pop(n[1]); tone(...n, "sine"); });
+const leaveSound = () => { tone(784, 0, .14); tone(523, .13, .2); };
 const unwatch = () => Promise.all(watchers.splice(0).map(c => sb.removeChannel(c)));
 function watch(id, el){
   const c = sb.channel("room:" + id);
-  let used = false;
+  let used = false, seen = false;
   c.on("presence", { event: "sync" }, () => {
     const names = Object.values(c.presenceState()).map(m => m[0].name || "Guest");
     el.textContent = names.length ? "In call: " + names.join(", ") : "No one here";
     el.className = names.length ? "live" : "";
     if (used && !names.length) setTimeout(() => { if (watchers.includes(c) && !$("home").hidden) loadRooms(); }, 16000);
-    used = names.length > 0;
+    if (seen && !used && names.length && !$("home").hidden) ring();
+    used = names.length > 0; seen = true;
   }).subscribe();
   watchers.push(c);
 }
@@ -339,12 +356,12 @@ const flush = async pc => { while (pc.q.length) await pc.addIceCandidate(pc.q.sh
 function mkpc(id){
   if (peers[id]) return peers[id];
   const pc = new RTCPeerConnection(ICE); pc.q = [];
-  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  pc.addTrack(outTrack || stream.getAudioTracks()[0], stream);
   pc.onicecandidate = e => { if (e.candidate) send(id, "ice", e.candidate.toJSON()); };
   pc.ontrack = e => {
     let a = $("a" + id);
     if (!a) { a = mk("audio"); a.id = "a" + id; a.autoplay = true; a.playsInline = true; $("audios").append(a); }
-    a.srcObject = e.streams[0]; meters[id] = meter(e.streams[0]); a.play().catch(() => {});
+    a.srcObject = e.streams[0]; meters[id] = meter(e.streams[0]); a.play().catch(() => {}); aiHear(e.streams[0]);
   };
   return peers[id] = pc;
 }
@@ -369,7 +386,7 @@ const isMuted = id => id === pid ? !stream.getAudioTracks()[0].enabled : !!muted
 function draw(){
   for (const li of $("who").children) {
     const id = li.dataset.id, m = isMuted(id);
-    const level = m && id !== pid ? muted[id].level : meters[id] ? meters[id]() : 0;
+    const level = id === "ai" ? (ai.talk ? .7 : 0) : m && id !== pid ? muted[id].level : meters[id] ? meters[id]() : 0;
     const size = m ? 3 + level * 3 : level ? 3 + level * 11 : 0;
     li.firstChild.style.boxShadow = "0 0 0 " + size + "px " + (m ? "var(--error)" : "var(--ring)");
     li.setAttribute("aria-label", li.textContent + (m ? ", muted" : ""));
@@ -384,39 +401,100 @@ function renderWho(){
     if (pic && /^https:\/\/[^"\\\s]+$/.test(pic)) { av.textContent = ""; av.style.backgroundImage = 'url("' + pic + '")'; }
     li.append(av, mk("span", "", k === pid ? name + " (you)" : name)); ul.append(li);
   });
+  if (ai.on) { const li = mk("li"); li.dataset.id = "ai"; li.append(mk("div", "av", "AI"), mk("span", "", "AI guest")); ul.append(li); }
+  aiUI();
 }
-/* image sharing: a shrunken JPEG is sent to everyone over the room channel */
-let share = null, owner = "";
+let owner = "";
 const fromOwner = key => ((ch.presenceState()[key] || [])[0] || {}).uid === owner;
-function setShare(x){
-  share = x; const img = $("shared"); img.hidden = !x; if (x) img.src = x.img; else img.removeAttribute("src");
-  $("call").classList.toggle("sharing", !!x);
-  const mine = !!x && x.from === pid; $("stop").hidden = !mine; $("pick").hidden = mine || uid !== owner;
-}
-const sendShare = () => ch && ch.send({ type: "broadcast", event: "share", payload: { from: pid, img: share && share.img } });
-$("pick").onclick = () => $("file").click();
-$("stop").onclick = () => { setShare(null); ch.send({ type: "broadcast", event: "share", payload: { from: pid, img: null } }); };
-$("file").onchange = async () => {
-  const f = $("file").files[0]; $("file").value = ""; if (!f) return;
-  try {
-    const bmp = await createImageBitmap(f), c = document.createElement("canvas");
-    let size = 1280, out;
-    do {
-      const k = Math.min(1, size / Math.max(bmp.width, bmp.height));
-      c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
-      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
-      out = c.toDataURL("image/jpeg", .8); size *= .8;
-    } while (out.length > 180000);
-    if (!ch) return;
-    setShare({ from: pid, img: out }); sendShare(); kmsg("");
-  } catch (e) { kmsg("Couldn\u2019t share that image. Try another one."); }
-};
 /* a muted mic sends silence, so muted people share their level as a number instead */
 const sendState = (m, level) => ch && ch.send({ type: "broadcast", event: "state", payload: { from: pid, muted: m, level } });
 /* while in a call, tell the database the room is in use; empty rooms get deleted there */
 let beat = 0, roomId = "";
 const touch = () => sb.rpc("touch_room", { p_id: roomId });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ch) touch(); });
+/* ---- AI guest: whoever adds it hosts it in their browser. Gemini Live hears the room and answers by voice. ---- */
+const AI_MODEL = "gemini-3.1-flash-live-preview"; /* check AI Studio for the current Live model name */
+const AI_VOICE = "Puck";
+const AI_PROMPT = "You are a friendly AI guest in a group voice call. Keep replies short and conversational. Speak only when someone talks to you, asks a question, or the conversation clearly invites you in. Otherwise stay quiet.";
+let ai = { on: false, host: "", talk: false }, aiBusy = false, aiOn = false, outTrack = null, aiSess = null, aiCtl = null, aiNext = 0, aiSrcs = [], aiHeard = new Set();
+const b64 = buf => { let t = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); };
+function aiUI(){
+  const b = $("ai"); if (!b) return;
+  b.classList.toggle("on", ai.on); b.disabled = aiBusy || (ai.on && ai.host !== pid);
+  const t = ai.on ? (ai.host === pid ? "Remove AI" : "The AI was added by someone else") : "Add AI";
+  b.setAttribute("aria-label", t); b.title = t;
+}
+function aiSet(on, talk){ ai = { on, host: on ? pid : "", talk }; if (ch) ch.send({ type: "broadcast", event: "ai", payload: { from: pid, on, talk } }); aiUI(); }
+const aiAnnounce = () => { if (aiOn) aiSet(true, ai.talk); };
+function aiGot(p){ const was = ai.on; ai = { on: !!p.on, host: p.on ? String(p.from) : "", talk: !!p.talk }; if (was !== ai.on) renderWho(); aiUI(); }
+function aiHear(ms){ if (!aiCtl || aiHeard.has(ms.id) || !ms.getAudioTracks().length) return; aiHeard.add(ms.id); ac.createMediaStreamSource(ms).connect(aiCtl.mix); }
+function aiHush(){ aiSrcs.splice(0).forEach(s => { try { s.stop(); } catch (e) {} }); aiNext = 0; if (aiOn && ai.talk) aiSet(true, false); }
+function aiPlay(b){
+  const bin = atob(b), n = bin.length >> 1, f = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v & 0x8000) v -= 0x10000; f[i] = v / 32768; }
+  const buf = ac.createBuffer(1, n, 24000); buf.copyToChannel(f, 0);
+  const s = ac.createBufferSource(); s.buffer = buf; s.connect(aiCtl.outG);
+  const at = Math.max(ac.currentTime + .05, aiNext); s.start(at); aiNext = at + buf.duration; aiSrcs.push(s);
+  s.onended = () => { const i = aiSrcs.indexOf(s); if (i >= 0) aiSrcs.splice(i, 1); if (!aiSrcs.length && aiOn && ai.talk) aiSet(true, false); };
+  if (!ai.talk) aiSet(true, true);
+}
+function aiMsg(m){
+  const c = m.serverContent; if (!c || !aiCtl) return;
+  if (c.interrupted) return aiHush();
+  const ps = c.modelTurn && c.modelTurn.parts;
+  if (ps) ps.forEach(p => { if (p.inlineData && p.inlineData.data) aiPlay(p.inlineData.data); });
+}
+function aiSend(e){
+  if (!aiSess) return;
+  const x = e.inputBuffer.getChannelData(0), r = ac.sampleRate / 16000, n = Math.floor(x.length / r), pcm = new Int16Array(n);
+  for (let i = 0; i < n; i++) {
+    let t = 0, c = 0; for (let j = Math.floor(i * r), end = Math.min(x.length, Math.floor((i + 1) * r)); j < end; j++) { t += x[j]; c++; }
+    const v = Math.max(-1, Math.min(1, c ? t / c : 0)); pcm[i] = v < 0 ? v * 32768 : v * 32767;
+  }
+  try { aiSess.sendRealtimeInput({ audio: { data: b64(pcm.buffer), mimeType: "audio/pcm;rate=16000" } }); } catch (e) {}
+}
+function aiTeardown(){
+  aiOn = false;
+  if (aiSess) { try { aiSess.close(); } catch (e) {} aiSess = null; }
+  aiHush();
+  if (aiCtl) { aiCtl.proc.onaudioprocess = null; ["micSrc", "mix", "proc", "mute0", "outG"].forEach(k => { try { aiCtl[k].disconnect(); } catch (e) {} }); aiCtl = null; }
+  if (outTrack && stream) { const t = stream.getAudioTracks()[0]; Object.values(peers).forEach(pc => pc.getSenders().forEach(s => { if (s.track === outTrack) s.replaceTrack(t); })); }
+  outTrack = null; aiHeard.clear();
+}
+function aiStop(){ const was = aiOn; aiTeardown(); if (was) aiSet(false, false); aiBusy = false; aiUI(); }
+function aiFail(t){ aiStop(); kmsg(t); }
+async function aiStart(){
+  if (aiOn || aiBusy || !ch || !stream || !sb) return;
+  aiBusy = true; aiUI(); kmsg("");
+  try {
+    /* the real API key lives in a Supabase Edge Function; the browser only gets a short-lived token */
+    const { data, error } = await sb.functions.invoke("ai-token");
+    if (error || !data || !data.token) throw new Error("token");
+    const { GoogleGenAI } = await import("https://cdn.jsdelivr.net/npm/@google/genai@1.30.0/+esm");
+    const gen = new GoogleGenAI({ apiKey: data.token, httpOptions: { apiVersion: "v1beta" } });
+    ac.resume();
+    const mix = ac.createGain(), dest = ac.createMediaStreamDestination(), outG = ac.createGain(), mute0 = ac.createGain();
+    const micSrc = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(4096, 1, 1);
+    mute0.gain.value = 0;
+    micSrc.connect(dest); micSrc.connect(mix);          /* your voice: out to the room and in to the AI */
+    outG.connect(dest); outG.connect(ac.destination);   /* the AI voice: out to the room and to your speakers */
+    mix.connect(proc); proc.connect(mute0); mute0.connect(ac.destination);
+    aiCtl = { mix, dest, outG, micSrc, proc, mute0 };
+    aiSess = await gen.live.connect({
+      model: AI_MODEL,
+      config: { responseModalities: ["AUDIO"], systemInstruction: AI_PROMPT, speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: AI_VOICE } } } },
+      callbacks: { onmessage: aiMsg, onerror: () => aiFail("The AI hit an error."), onclose: () => { if (aiOn) aiFail("The AI disconnected. Tap AI to add it again."); } }
+    });
+    proc.onaudioprocess = aiSend;
+    outTrack = dest.stream.getAudioTracks()[0];
+    Object.values(peers).forEach(pc => pc.getSenders().forEach(s => { if (s.track && s.track.kind === "audio") s.replaceTrack(outTrack); }));
+    document.querySelectorAll("#audios audio").forEach(a => a.srcObject && aiHear(a.srcObject));
+    aiOn = true; aiSet(true, false); renderWho();
+  } catch (e) { aiTeardown(); kmsg("Couldn't add the AI. Check the ai-token function and your Gemini key."); }
+  aiBusy = false; aiUI();
+}
+$("ai").onclick = () => aiOn ? aiStop() : aiStart();
+
 async function join(r){
   $("hmsg").textContent = "";
   ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
@@ -426,22 +504,19 @@ async function join(r){
   const { data: alive } = await touch();
   if (alive === false) { stream.getTracks().forEach(t => t.stop()); await loadRooms(); $("hmsg").textContent = "That room has been deleted."; return; }
   loads++; await unwatch(); $("who").textContent = "";
-  pid = crypto.randomUUID(); peers = {};
-  $("cname").textContent = r.name; $("mute").classList.remove("muted"); $("mute").setAttribute("aria-label", "Mute"); owner = r.owner_id; setShare(null); $("leave").lastChild.textContent = uid === owner ? "End" : "Leave"; kmsg(""); show("call");
+  pid = crypto.randomUUID(); peers = {}; ai = { on: false, host: "", talk: false }; aiBusy = false; outTrack = null; aiUI();
+  $("cname").textContent = r.name; $("mute").classList.remove("muted"); $("mute").setAttribute("aria-label", "Mute"); owner = r.owner_id; $("leave").lastChild.textContent = uid === owner ? "End" : "Leave"; kmsg(""); show("call");
   meters = {}; muted = {}; mic = stream.getAudioTracks()[0].clone(); meters[pid] = meter(new MediaStream([mic]));
   if (sb) { const { data: { session } } = await sb.auth.getSession(); const u = session && session.user.user_metadata; avatar = (u && (u.avatar_url || u.picture)) || ""; }
   ch = sb.channel("room:" + r.id, { config: { presence: { key: pid }, broadcast: { self: false } } });
+  let synced = false;
   ch.on("broadcast", { event: "sig" }, ({ payload }) => onSig(payload))
+    .on("broadcast", { event: "ai" }, ({ payload }) => aiGot(payload))
     .on("broadcast", { event: "state" }, ({ payload: p }) => { if (p.muted) muted[p.from] = { level: Math.min(1, +p.level || 0), at: Date.now() }; else delete muted[p.from]; })
-    .on("broadcast", { event: "share" }, ({ payload: p }) => {
-      if (!fromOwner(p.from)) return;
-      if (typeof p.img === "string" && p.img.startsWith("data:image/jpeg;base64,")) setShare({ from: p.from, img: p.img });
-      else if (share && share.from === p.from) setShare(null);
-    })
     .on("broadcast", { event: "end" }, async ({ payload: p }) => { if (!fromOwner(p.from)) return; await leave(); $("hmsg").textContent = "The owner ended the call."; })
-    .on("presence", { event: "sync" }, renderWho)
-    .on("presence", { event: "join" }, ({ key }) => { if (key !== pid && pid < key) offer(key); if (key !== pid && share && share.from === pid) sendShare(); })
-    .on("presence", { event: "leave" }, ({ key }) => { drop(key); if (share && share.from === key) setShare(null); })
+    .on("presence", { event: "sync" }, () => { renderWho(); synced = true; })
+    .on("presence", { event: "join" }, ({ key }) => { if (key !== pid && pid < key) offer(key); if (synced && key !== pid) joinSound(); if (aiOn && key !== pid) setTimeout(aiAnnounce, 1500); })
+    .on("presence", { event: "leave" }, ({ key }) => { drop(key); if (key === ai.host) { ai = { on: false, host: "", talk: false }; renderWho(); } if (key !== pid) leaveSound(); })
     .subscribe(st => {
       if (st === "SUBSCRIBED" && ch) ch.track({ name: uname, avatar, uid });
       else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") kmsg("Connection problem. Leave and try again.");
@@ -451,6 +526,7 @@ async function join(r){
   clearInterval(beat); beat = setInterval(touch, 3000);
 }
 async function leave(){
+  aiStop();
   clearInterval(beat); if (ch) await touch();
   clearInterval(timer); cancelAnimationFrame(frame); if (mic) mic.stop(); mic = null;
   Object.keys(peers).forEach(drop);
