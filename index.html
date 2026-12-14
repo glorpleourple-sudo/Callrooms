@@ -69,7 +69,6 @@ body:has(#gate:not([hidden]))::before,body:has(#auth:not([hidden]))::before,body
 #hello{font-family:"Helvetica Neue",Helvetica,"Nimbus Sans",Roboto,Arial,sans-serif;font-weight:700;font-size:28px;letter-spacing:-.4px;margin:0 0 4px}
 .sub{color:var(--muted);margin:0 0 22px}
 #home .btn{margin-top:20px;max-width:160px;margin-inline:auto}
-#home #new{max-width:none;margin:0 0 6px;height:44px;border-radius:10px;font-size:15px;box-shadow:0 6px 22px rgba(68,147,248,.3)}
 #home .msg{margin:0}
 .rooms{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px;text-align:left}
 .rooms li{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--border);border-radius:14px;padding:12px;transition:border-color .15s,transform .15s;animation:rise .4s ease both}
@@ -93,8 +92,6 @@ body:has(#gate:not([hidden]))::before,body:has(#auth:not([hidden]))::before,body
 .rooms small{display:block;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-weight:400}
 .rooms small.live{color:var(--ring)}
 .rooms small.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ring);margin-right:6px;vertical-align:1px;animation:livePulse 1.8s infinite}
-#home #out{background:none;border:0;color:var(--muted);font-weight:500;margin-top:26px}
-#home #out:hover{color:var(--text);background:none}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(63,185,80,.55)}70%{box-shadow:0 0 0 7px rgba(63,185,80,0)}100%{box-shadow:0 0 0 0 rgba(63,185,80,0)}}
 @media (prefers-reduced-motion:reduce){.rooms li,.rooms small.live::before{animation:none}}
@@ -144,6 +141,27 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var
 #reqs small{display:block;opacity:.75;margin:4px 0 10px}
 #reqs .acts{display:flex;gap:8px}
 #reqs .acts button{flex:1;margin:0}
+/* classic main menu, matching the sign-in screen */
+#hello{font-size:28px;margin-bottom:8px}
+#home .sub{color:var(--text);margin-bottom:24px}
+#home #adm{max-width:none;width:100%;height:40px;margin:0;border-radius:6px;font-size:14px;font-weight:600;box-shadow:none}
+#home #adm{margin-top:20px}
+.rooms li{background:var(--field);border-radius:6px;animation:none;transition:none}
+.rooms li:hover{border-color:var(--border)}
+.rooms li.note{border-style:solid}
+#home .rooms .btn{border-radius:6px}
+#home:not([hidden]){padding-bottom:96px}
+.dock{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:16px;padding:12px 12px calc(16px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--border);z-index:2}
+.dock button{width:56px;height:56px;padding:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;font:700 20px/1 inherit;color:#fff}
+#new{background:var(--link);border:0}
+#me,.bigpic{background:var(--btn2) center/cover;border:1px solid var(--border)}
+#profile{text-align:center}
+#profile .field{text-align:left;margin-top:20px}
+.bigpic{width:96px;height:96px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;font-size:36px;font-weight:700}
+.pick{position:relative;margin:0}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.pick:focus-within{outline:2px solid var(--link)}
+#out{margin-top:12px}
 </style>
 </head>
 <body>
@@ -213,11 +231,25 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var
   <section id="home" hidden>
     <h1 id="hello">Welcome</h1>
     <p class="sub">Join a room or start a new one.</p>
-    <button class="btn primary" id="new" type="button">Create a room</button>
+    
     <div class="msg" id="hmsg" role="alert"></div>
     <ul class="rooms" id="rooms"></ul>
     <button class="btn alt" id="adm" type="button" hidden>Admin panel</button>
+    <nav class="dock">
+      <button id="new" type="button" aria-label="Create a room"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="me" type="button" aria-label="Your profile"></button>
+    </nav>
+  </section>
+
+  <section id="profile" hidden>
+    <h1>Your profile</h1>
+    <div id="ppic" class="bigpic"></div>
+    <label class="btn alt pick">Change picture<input id="pfile" type="file" accept="image/*"></label>
+    <div class="field"><label for="pname">Username</label><input id="pname" maxlength="20"></div>
+    <div class="msg" id="pmsg" role="alert"></div>
+    <button class="btn primary" id="psave" type="button">Save changes</button>
     <button class="btn alt" id="out" type="button">Sign out</button>
+    <p class="foot"><button class="link" id="pback" type="button">Back</button></p>
   </section>
 
   <section id="create" hidden>
@@ -339,8 +371,55 @@ $("asearch").oninput = drawRequests;
 $("aback").onclick = () => show("home");
 setInterval(() => { if (!$("admin").hidden && !document.hidden) loadRequests(); }, 10000);
 
+/* profile: username and picture */
+let newPic = null;
+const picOf = u => (u && (u.custom_avatar || u.avatar_url || u.picture)) || "";
+function paint(el, url, name){
+  const ok = /^(https|blob):[^"\\\s]+$/.test(url);
+  el.style.backgroundImage = ok ? 'url("' + url + '")' : "";
+  el.textContent = ok ? "" : (Array.from(name || "?")[0] || "?").toUpperCase();
+}
+async function loadMe(){
+  if (sb) { const { data: { session } } = await sb.auth.getSession(); avatar = picOf(session && session.user.user_metadata); }
+  paint($("me"), avatar, uname);
+}
+$("me").onclick = () => { newPic = null; $("pfile").value = ""; $("pname").value = uname; $("pmsg").textContent = ""; paint($("ppic"), avatar, uname); show("profile"); };
+$("pback").onclick = () => show("home");
+const square = async file => {
+  const img = await createImageBitmap(file), side = Math.min(img.width, img.height), c = document.createElement("canvas");
+  c.width = c.height = 256;
+  c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+  return new Promise(done => c.toBlob(done, "image/jpeg", .85));
+};
+$("pfile").onchange = async () => {
+  const f = $("pfile").files[0]; if (!f) return;
+  try { newPic = await square(f); paint($("ppic"), URL.createObjectURL(newPic), uname); $("pmsg").textContent = ""; }
+  catch (e) { newPic = null; $("pmsg").textContent = "That picture couldn't be opened. Try a JPG or PNG."; }
+};
+$("psave").onclick = async () => {
+  const name = $("pname").value.trim();
+  if (name !== uname && !/^\w{3,20}$/.test(name)) return $("pmsg").textContent = "Username must be 3 to 20 letters, numbers or underscores.";
+  if (!sb) return $("pmsg").textContent = "Saving needs your Supabase keys.";
+  $("psave").disabled = true; $("pmsg").textContent = "";
+  try {
+    const changes = { username: name };
+    if (newPic) {
+      const { data: { session } } = await sb.auth.getSession();
+      const path = session.user.id + "/" + Date.now() + ".jpg", box = sb.storage.from("avatars");
+      const { error } = await box.upload(path, newPic, { contentType: "image/jpeg" });
+      if (error) throw error;
+      changes.custom_avatar = box.getPublicUrl(path).data.publicUrl;
+    }
+    const { error } = await sb.auth.updateUser({ data: changes });
+    if (error) throw error;
+    uname = gateName = name; $("hello").textContent = "Hi, " + name;
+    await loadMe(); show("home");
+  } catch (e) { $("pmsg").textContent = e.message || "Couldn't save. Try again."; }
+  finally { $("psave").disabled = false; }
+};
+
 function enter(name){
-  uname = name; show("home");
+  uname = name; show("home"); loadMe();
   $("hello").textContent = "Hi, " + name; loadRooms(); watchRooms();
 }
 
@@ -394,7 +473,7 @@ $("reset-send").onclick = async () => {
 let uname = "", uid = "", ch = null, stream = null, pid = "", peers = {};
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
-function show(id){ document.body.classList.toggle("incall", id === "call"); ["auth","reset","gate","admin","home","create","call"].forEach(x => $(x).hidden = x !== id); }
+function show(id){ document.body.classList.toggle("incall", id === "call"); ["auth","reset","gate","admin","home","profile","create","call"].forEach(x => $(x).hidden = x !== id); }
 
 /* watch each room's presence without joining it, to show who is inside */
 let watchers = [], loads = 0;
@@ -757,7 +836,7 @@ async function join(r){
   pid = crypto.randomUUID(); peers = {}; ai = { on: false, host: "", talk: false }; aiBusy = false; outTrack = null; aiUI();
   $("cname").textContent = r.name; $("mute").classList.remove("muted"); $("mute").setAttribute("aria-label", "Mute"); owner = r.owner_id; $("leave").lastChild.textContent = uid === owner ? "End" : "Leave"; kmsg(""); show("call");
   meters = {}; muted = {}; mic = stream.getAudioTracks()[0].clone(); meters[pid] = meter(new MediaStream([mic]));
-  if (sb) { const { data: { session } } = await sb.auth.getSession(); const u = session && session.user.user_metadata; avatar = (u && (u.avatar_url || u.picture)) || ""; }
+  if (sb) { const { data: { session } } = await sb.auth.getSession(); const u = session && session.user.user_metadata; avatar = picOf(u); }
   ch = sb.channel("room:" + r.id, { config: { presence: { key: pid }, broadcast: { self: false } } });
   let synced = false; joinedAt = Date.now();
   ch.on("broadcast", { event: "sig" }, ({ payload }) => onSig(payload))
@@ -792,7 +871,7 @@ $("mute").onclick = () => { const t = stream.getAudioTracks()[0]; t.enabled = !t
 
 $("out").onclick = async () => {
   signedIn = false; inside = false; $("adm").hidden = true; loads++; if (sb) { await unwatch(); await sb.auth.signOut(); }
-  $("home").hidden = true; $("auth").hidden = false; $("password").value = "";
+  show("auth"); $("password").value = "";
   setMode("login");
 };
 if (sb) sb.auth.getSession().then(({ data }) => {
