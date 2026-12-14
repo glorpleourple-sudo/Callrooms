@@ -62,18 +62,42 @@ button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .pw .link{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;display:grid;place-items:center;color:var(--muted)}
 .pw .link:hover{color:var(--text);text-decoration:none}
 [hidden]{display:none!important}
-body:has(#auth:not([hidden]))::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(circle closest-side at 50% 38%,rgba(68,147,248,.22),transparent);animation:glow 12s ease-in-out infinite alternate}
+body:has(#gate:not([hidden]))::before,body:has(#auth:not([hidden]))::before,body:has(#home:not([hidden]))::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(circle closest-side at 50% 38%,rgba(68,147,248,.22),transparent);animation:glow 12s ease-in-out infinite alternate}
 @keyframes glow{from{transform:translate(-12%,-6%) scale(.9)}to{transform:translate(12%,8%) scale(1.1)}}
 @media (prefers-reduced-motion:reduce){body::before{animation:none!important}}
 #home{text-align:center}
+#hello{font-family:"Helvetica Neue",Helvetica,"Nimbus Sans",Roboto,Arial,sans-serif;font-weight:700;font-size:28px;letter-spacing:-.4px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 22px}
 #home .btn{margin-top:20px;max-width:160px;margin-inline:auto}
-.rooms{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;text-align:left}
-.rooms li{display:flex;align-items:center;gap:8px;background:var(--btn2);border:1px solid var(--border);border-radius:6px;padding:8px 8px 8px 12px}
-.rooms .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rooms .btn{width:auto;height:32px;padding:0 12px}
+#home #new{max-width:none;margin:0 0 6px;height:44px;border-radius:10px;font-size:15px;box-shadow:0 6px 22px rgba(68,147,248,.3)}
+#home .msg{margin:0}
+.rooms{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px;text-align:left}
+.rooms li{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--border);border-radius:14px;padding:12px;transition:border-color .15s,transform .15s;animation:rise .4s ease both}
+.rooms li:nth-child(2){animation-delay:.05s}.rooms li:nth-child(3){animation-delay:.1s}.rooms li:nth-child(n+4){animation-delay:.15s}
+.rooms li:hover{border-color:rgba(68,147,248,.45)}
+.rooms li.note{justify-content:center;color:var(--muted);padding:26px 12px;border-style:dashed;background:none}
+.stack{position:relative;width:52px;height:48px;flex:none}
+.face{position:absolute;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4493f8,#2d68c4) center/cover;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center;border:2px solid #151b23}
+.face:nth-child(1){top:0;left:0}
+.face:nth-child(2){bottom:0;right:0}
+.stack.one{width:42px;height:42px;margin-right:10px}
+.stack.one .face{width:42px;height:42px;font-size:17px;top:0;left:0}
+.more{position:absolute;top:1px;right:0;font-size:12px;font-weight:700;color:var(--muted);line-height:1}
+.nobody{width:42px;height:42px;margin-right:10px;border-radius:50%;border:1.5px dashed var(--border);display:grid;place-items:center;color:var(--muted);flex:none}
+.nobody svg{width:20px;height:20px}
+.rooms .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;line-height:1.3}
+.rooms .btn{width:auto;height:34px;padding:0 16px;border-radius:9px}
+.rooms .btn.alt{background:transparent;border-color:transparent;color:var(--muted);font-weight:500;padding:0 8px}
+.rooms .btn.alt:hover{color:var(--error);background:rgba(248,81,73,.1)}
 #home .rooms .btn{margin:0}
-.rooms small{display:block;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.rooms small{display:block;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-weight:400}
 .rooms small.live{color:var(--ring)}
+.rooms small.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ring);margin-right:6px;vertical-align:1px;animation:livePulse 1.8s infinite}
+#home #out{background:none;border:0;color:var(--muted);font-weight:500;margin-top:26px}
+#home #out:hover{color:var(--text);background:none}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(63,185,80,.55)}70%{box-shadow:0 0 0 7px rgba(63,185,80,0)}100%{box-shadow:0 0 0 0 rgba(63,185,80,0)}}
+@media (prefers-reduced-motion:reduce){.rooms li,.rooms small.live::before{animation:none}}
 .chk{display:flex;align-items:center;gap:8px;font-weight:400;margin-bottom:16px}
 .chk input{width:auto;height:auto}
 textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--field);border:1px solid var(--border);border-radius:6px;padding:10px 12px;min-height:80px;resize:vertical}
@@ -113,6 +137,13 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var
 .people li{width:96px;text-align:center;overflow:hidden;padding-top:16px}
 .av{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:var(--btn2h) center/cover;display:grid;place-items:center;font-size:24px;font-weight:600;transition:box-shadow .1s}
 .people span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gate{text-align:center}
+.code{font:700 1.9rem/1.3 ui-monospace,monospace;letter-spacing:.04em;margin:24px 0 8px;user-select:all;overflow-wrap:anywhere}
+#reqs{list-style:none;padding:0;margin:12px 0}
+#reqs li{padding:14px 0;border-bottom:1px solid #8884;overflow-wrap:anywhere}
+#reqs small{display:block;opacity:.75;margin:4px 0 10px}
+#reqs .acts{display:flex;gap:8px}
+#reqs .acts button{flex:1;margin:0}
 </style>
 </head>
 <body>
@@ -163,11 +194,29 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var
     <p class="foot"><button class="link" id="reset-back" type="button">Back to sign in</button></p>
   </section>
 
+  <section id="gate" hidden>
+    <h1>For early access purposes, we have rejected you from logging in.</h1>
+    <div class="code" id="gcode"></div>
+    <p class="sub">If you give this code to an admin, they'll be able to accept you in.</p>
+    <div class="msg" id="gmsg" role="alert"></div>
+    <button class="btn alt" id="gout" type="button">Sign out</button>
+  </section>
+
+  <section id="admin" hidden>
+    <h1>Admin panel</h1>
+    <div class="field"><label for="asearch">Find by code or email</label><input id="asearch" autocomplete="off"></div>
+    <div class="msg" id="amsg" role="alert"></div>
+    <ul id="reqs"></ul>
+    <p class="foot"><button class="link" id="aback" type="button">Back</button></p>
+  </section>
+
   <section id="home" hidden>
     <h1 id="hello">Welcome</h1>
+    <p class="sub">Join a room or start a new one.</p>
     <button class="btn primary" id="new" type="button">Create a room</button>
     <div class="msg" id="hmsg" role="alert"></div>
     <ul class="rooms" id="rooms"></ul>
+    <button class="btn alt" id="adm" type="button" hidden>Admin panel</button>
     <button class="btn alt" id="out" type="button">Sign out</button>
   </section>
 
@@ -230,7 +279,67 @@ $("toggle").onclick = () => {
     : '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
 };
 
-function showHome(name){
+/* early access: the database decides who gets in (see early-access.sql) */
+let gateName = "", signedIn = false, checking = false, inside = false, reqs = [];
+async function showHome(name){
+  if (!sb) return enter(name);
+  gateName = name; signedIn = true; inside = false;
+  $("gcode").textContent = ""; $("gmsg").textContent = "";
+  await checkAccess();
+}
+async function checkAccess(){
+  if (!sb || !signedIn || checking) return;
+  checking = true;
+  try {
+    const { data, error } = await sb.rpc("my_access");
+    if (!signedIn) return;
+    if (error) {
+      if (!inside) { show("gate"); $("gmsg").textContent = "Couldn't check your access: " + error.message; }
+      return;
+    }
+    $("adm").hidden = !data.is_admin;
+    if (data.status === "approved") {
+      if (!inside) { inside = true; enter(gateName); }
+    } else {
+      if (inside && !$("call").hidden) $("leave").click();
+      inside = false; loads++; await unwatch();
+      $("gcode").textContent = data.code; $("gmsg").textContent = ""; show("gate");
+    }
+  } finally { checking = false; }
+}
+setInterval(checkAccess, 8000);
+$("gout").onclick = async () => { await $("out").onclick(); show("auth"); };
+
+async function loadRequests(){
+  const { data, error } = await sb.rpc("list_requests");
+  $("amsg").textContent = error ? error.message : "";
+  if (!error) { reqs = data; drawRequests(); }
+}
+function drawRequests(){
+  const q = $("asearch").value.trim().toLowerCase(), ul = $("reqs"); ul.textContent = "";
+  const list = reqs.filter(r => (r.code + " " + r.email).toLowerCase().includes(q));
+  if (!list.length) ul.append(mk("li", "", q ? "No one matches that." : "No requests yet."));
+  list.forEach(r => {
+    const li = mk("li"), acts = mk("div", "acts");
+    li.append(mk("strong", "", r.email), mk("small", "", r.code + ", " + ({ approved: "accepted", rejected: "rejected" }[r.status] || "waiting")));
+    [["Accept", "approved", "primary"], ["Reject", "rejected", "alt"]].forEach(([label, status, cls]) => {
+      const b = mk("button", "btn " + cls, label); b.type = "button"; b.disabled = r.status === status;
+      b.onclick = async () => {
+        b.disabled = true;
+        const { error } = await sb.rpc("set_access", { target: r.user_id, new_status: status });
+        if (error) { $("amsg").textContent = error.message; b.disabled = false; } else loadRequests();
+      };
+      acts.append(b);
+    });
+    li.append(acts); ul.append(li);
+  });
+}
+$("adm").onclick = () => { $("asearch").value = ""; show("admin"); loadRequests(); };
+$("asearch").oninput = drawRequests;
+$("aback").onclick = () => show("home");
+setInterval(() => { if (!$("admin").hidden && !document.hidden) loadRequests(); }, 10000);
+
+function enter(name){
   uname = name; show("home");
   $("hello").textContent = "Hi, " + name; loadRooms(); watchRooms();
 }
@@ -285,7 +394,7 @@ $("reset-send").onclick = async () => {
 let uname = "", uid = "", ch = null, stream = null, pid = "", peers = {};
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
-function show(id){ document.body.classList.toggle("incall", id === "call"); ["auth","reset","home","create","call"].forEach(x => $(x).hidden = x !== id); }
+function show(id){ document.body.classList.toggle("incall", id === "call"); ["auth","reset","gate","admin","home","create","call"].forEach(x => $(x).hidden = x !== id); }
 
 /* watch each room's presence without joining it, to show who is inside */
 let watchers = [], loads = 0;
@@ -311,12 +420,27 @@ function pop(at){
 const joinSound = () => [[392, 0, .07], [523, .08, .07], [784, .16, .2]].forEach(n => { pop(n[1]); tone(...n, "sine"); });
 const leaveSound = () => { tone(784, 0, .14); tone(523, .13, .2); };
 const unwatch = () => Promise.all(watchers.splice(0).map(c => sb.removeChannel(c)));
-function watch(id, el){
+const NOBODY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>';
+/* the first two people who joined, one up-left and one down-right, plus "+N" for everyone else */
+function showFaces(box, metas){
+  const ppl = metas.map(m => m[0]).filter(Boolean).sort((x, y) => (x.at || 0) - (y.at || 0));
+  box.textContent = "";
+  if (!ppl.length) { box.className = "nobody"; box.innerHTML = NOBODY; return; }
+  box.className = "stack" + (ppl.length === 1 ? " one" : "");
+  ppl.slice(0, 2).forEach(m => {
+    const f = mk("div", "face", Array.from(String(m.name || "Guest"))[0].toUpperCase());
+    if (m.avatar && /^https:\/\/[^"\\\s]+$/.test(m.avatar)) { f.textContent = ""; f.style.backgroundImage = 'url("' + m.avatar + '")'; }
+    box.append(f);
+  });
+  if (ppl.length > 2) box.append(mk("span", "more", "+" + (ppl.length - 2)));
+}
+function watch(id, el, box){
   const c = sb.channel("room:" + id);
   let used = false, seen = false;
   c.on("presence", { event: "sync" }, () => {
     const names = Object.values(c.presenceState()).map(m => m[0].name || "Guest");
     el.textContent = names.length ? "In call: " + names.join(", ") : "No one here";
+    showFaces(box, Object.values(c.presenceState()));
     el.className = names.length ? "live" : "";
     if (used && !names.length) setTimeout(() => { if (watchers.includes(c) && !$("home").hidden) loadRooms(); }, 16000);
     if (seen && !used && names.length && !$("home").hidden) ring();
@@ -327,7 +451,7 @@ function watch(id, el){
 async function loadRooms(){
   const n = ++loads; if (sb) await unwatch();
   const ul = $("rooms"); ul.textContent = ""; $("hmsg").textContent = "";
-  const note = t => ul.append(mk("li", "", t));
+  const note = t => ul.append(mk("li", "note", t));
   if (!sb) return note("Rooms need your Supabase keys.");
   const { data: { session } } = await sb.auth.getSession(); uid = session ? session.user.id : "";
   const { data, error } = await sb.from("rooms").select("*").order("created_at", { ascending: false });
@@ -337,8 +461,8 @@ async function loadRooms(){
   roomIds = data.map(r => r.id).join();
   if (!data.length) return note("No rooms yet. Create the first one.");
   data.forEach(r => {
-    const li = mk("li"), info = mk("span", "n", (r.is_private ? "\u{1F512} " : "") + r.name), who = mk("small"); info.append(who); li.append(info);
-    watch(r.id, who);
+    const li = mk("li"), info = mk("span", "n", (r.is_private ? "\u{1F512} " : "") + r.name), who = mk("small"); info.append(who); const fc = mk("div"); showFaces(fc, []); li.append(fc, info);
+    watch(r.id, who, fc);
     if (r.owner_id === uid) {
       const d = mk("button", "btn alt", "Delete"); d.type = "button";
       d.onclick = async () => { if (confirm("Delete this room?")) { await sb.from("rooms").delete().eq("id", r.id); loadRooms(); } };
@@ -644,7 +768,7 @@ async function join(r){
     .on("presence", { event: "join" }, ({ key }) => { if (key !== pid && pid < key) offer(key); if (synced && key !== pid) joinSound(); if (aiOn && key !== pid) setTimeout(aiAnnounce, 1500); })
     .on("presence", { event: "leave" }, ({ key }) => { drop(key); if (key === ai.host) { ai = { on: false, host: "", talk: false }; renderWho(); } if (key !== pid) leaveSound(); })
     .subscribe(st => {
-      if (st === "SUBSCRIBED" && ch) { ch.track({ name: uname, avatar, uid }); if (uid === owner) setTimeout(() => { if (ch && !ai.on) aiStart(); }, 2000); }
+      if (st === "SUBSCRIBED" && ch) { ch.track({ name: uname, avatar, uid, at: Date.now() }); if (uid === owner) setTimeout(() => { if (ch && !ai.on) aiStart(); }, 2000); }
       else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") kmsg("Connection problem. Leave and try again.");
     });
   timer = setInterval(() => { if (isMuted(pid)) sendState(true, meters[pid]()); }, 250);
@@ -667,7 +791,7 @@ $("leave").onclick = async () => {
 $("mute").onclick = () => { const t = stream.getAudioTracks()[0]; t.enabled = !t.enabled; $("mute").classList.toggle("muted", !t.enabled); $("mute").setAttribute("aria-label", t.enabled ? "Mute" : "Unmute"); sendState(!t.enabled, 0); };
 
 $("out").onclick = async () => {
-  loads++; if (sb) { await unwatch(); await sb.auth.signOut(); }
+  signedIn = false; inside = false; $("adm").hidden = true; loads++; if (sb) { await unwatch(); await sb.auth.signOut(); }
   $("home").hidden = true; $("auth").hidden = false; $("password").value = "";
   setMode("login");
 };
