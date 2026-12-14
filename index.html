@@ -464,8 +464,11 @@ function aiPlay(b){
 }
 let aiHeardText = "", aiSaidText = "";
 const LEAVING_WORDS = /\b(i['’]?ll (leave|go now|head out|get going|take off)|i['’]?m (leaving|heading out|going now)|catch you later|see you (around|later)|signing off|leaving now)\b/i;
+const MUTING_WORDS = /\b(i['’]?ll mute|muting (myself|now)|i['’]?m (now )?muted|staying muted|going on mute)\b/i;
 function aiSaid(t){
   aiSaidText = (aiSaidText + t).slice(-200);
+  console.log("[Guck said]", JSON.stringify(t));
+  if (!aiMuted && MUTING_WORDS.test(aiSaidText)) { aiSaidText = ""; aiSetMuted(true); return; }
   if (aiLeaving || !aiOn || !LEAVING_WORDS.test(aiSaidText)) return;
   aiLeaving = 1; aiSaidText = "";
   setTimeout(() => { if (aiOn && aiLeaving) { aiLeaving = 1; aiLeaveSoon(); } }, 6000);
@@ -489,7 +492,7 @@ function aiHeardWords(t){
 function aiLeaveSoon(){ if (!aiLeaving) return; const wait = Math.max(0, aiNext - ac.currentTime) * 1000 + 500; aiLeaving = 0; setTimeout(aiStop, wait); }
 function aiMsg(m){
   if (m.toolCall && m.toolCall.functionCalls) {
-    const calls = m.toolCall.functionCalls;
+    const calls = m.toolCall.functionCalls; console.log("[Guck tool]", calls.map(f => f.name).join(", "));
     if (calls.some(f => f.name === "mute_self")) aiSetMuted(true);
     if (calls.some(f => f.name === "unmute_self")) aiSetMuted(false);
     if (calls.some(f => f.name === "leave_call")) { aiMuted = false; aiLeaving = 1; setTimeout(() => { if (aiLeaving) { aiLeaving = 1; aiLeaveSoon(); } }, 8000); }
@@ -521,7 +524,7 @@ function aiTeardown(){
   if (outTrack && stream) { const t = stream.getAudioTracks()[0]; Object.values(peers).forEach(pc => pc.getSenders().forEach(s => { if (s.track === outTrack) s.replaceTrack(t); })); }
   outTrack = null; aiMuted = false; aiHeard.clear(); aiLeaving = 0; aiHeardText = ""; aiSaidText = "";
 }
-function aiStop(){ const was = aiOn; aiTeardown(); if (was) aiSet(false, false); aiBusy = false; aiUI(); }
+function aiStop(){ const was = aiOn; aiTeardown(); if (was) { aiSet(false, false); renderWho(); } aiBusy = false; aiUI(); }
 function aiFail(t){ aiStop(); kmsg(t); }
 async function aiStart(){
   if (aiOn || aiBusy || !ch || !stream || !sb) return;
