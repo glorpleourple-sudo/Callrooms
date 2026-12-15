@@ -218,7 +218,8 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var
 #down[hidden]{display:none}
 #down h1,#down p{margin:0;max-width:360px}
 #down p{color:var(--muted)}
-#down a{margin-top:12px;max-width:100%;color:var(--link);overflow-wrap:anywhere;text-decoration:underline}
+#down button{margin-top:12px;padding:12px 32px;border-radius:10px;border:1px solid var(--link);background:var(--link);color:#fff;font:600 16px inherit;font-family:inherit;cursor:pointer}
+#down button:active{opacity:.8}
 #invite{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--border);background:var(--btn2);color:var(--text);cursor:pointer;display:grid;place-items:center}
 #rooms li.invited{border-color:var(--link)}
 #rooms li.invited .n small:first-child{display:block;color:var(--link)}
@@ -235,13 +236,31 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var
 .dlg-row .dlg-danger{background:var(--error);border-color:var(--error);color:#fff}
 .dlg-field{width:100%;box-sizing:border-box;margin:0 0 16px;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--field);color:var(--text);font:14px inherit;font-family:inherit}
 #gear{background:var(--btn2);border:1px solid var(--border)}
-#settings{text-align:center}
-#settings .chk{justify-content:center;font-size:17px}
+#settings{text-align:left}
+.shead{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;margin:0 0 20px}
+.shead h1{margin:0;font-size:18px;font-weight:600;letter-spacing:0;text-align:center}
+.sarrow{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;color:var(--text);border-radius:50%;cursor:pointer;margin-left:-8px}
+.sarrow:active{background:var(--btn2)}
+.ssearch{position:relative;margin:0 0 14px}
+.ssearch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.ssearch input{height:42px;padding:0 12px 0 38px;border-radius:10px;border:0;background:var(--btn2);font-size:16px}
+.ssearch input::placeholder{color:var(--muted)}
+.slist{list-style:none;margin:0;padding:0}
+.slist li{border-bottom:1px solid var(--border)}
+.slist li[hidden]{display:none}
+.srow{width:100%;display:flex;align-items:center;gap:14px;padding:16px 4px;background:none;border:0;color:var(--text);font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.srow:active{background:var(--btn2)}
+.srow span{flex:1}
+.srow svg{flex:none}
+.srow .chev{color:var(--text)}
+.spane[hidden],#s-main[hidden]{display:none}
+#settings .chk{flex-direction:row-reverse;justify-content:space-between;font-size:16px;padding:6px 0;margin-bottom:10px}
 #settings .field{text-align:left;margin:0 0 16px}
 #settings select{width:100%;height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--field);color:var(--text);font:inherit}
 #settings .btn{margin-top:12px;max-width:none}
 #sdel{color:var(--error);border-color:var(--error)}
-#settings .hint{color:var(--muted);font-size:14px;line-height:1.45;margin:-6px 0 22px}
+#settings .hint{color:var(--muted);font-size:14px;line-height:1.45;margin:0 0 22px}
+#settings .about a{color:var(--link)}
 #mute{touch-action:none;user-select:none;-webkit-user-select:none}
 @keyframes dlgfade{from{opacity:0}to{opacity:1}}
 @keyframes dlgpop{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
@@ -250,12 +269,16 @@ textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var
 <body>
 <div id="down" role="alertdialog" aria-labelledby="down-title" hidden>
   <h1 id="down-title">Something went wrong</h1>
-  <p>Looks like the line's dead. Open the link below to try again.</p>
-  <a href="https://glorpleourple-sudo.github.io/Callrooms/">https://glorpleourple-sudo.github.io/Callrooms/</a>
+  <p>Looks like the line's dead. Tap Retry to try again.</p>
+  <button type="button" onclick="downRetry()">Retry</button>
 </div>
 <script>
 /* error detection: runs first so it can catch problems in the main script */
 let downLatched = false;
+function downRetry(){
+  const u = "https://glorpleourple-sudo.github.io/Callrooms/";
+  try { (window.top || window).location.href = u; } catch (e) { window.open(u, "_blank"); }
+}
 function showDown(msg){
   const d = document.getElementById("down");
   if (msg) d.querySelector("p").textContent = msg;
@@ -281,13 +304,13 @@ addEventListener("DOMContentLoaded", () => {
   if (downLatched) lockDown();
 });
 addEventListener("keydown", e => { if (downLatched && e.key === "Escape") e.preventDefault(); }, true);
-const glitch = () => showDown("Something glitched and we're not sure what. Try restarting.");
+const glitch = () => showDown("Something glitched and we're not sure what. Tap Retry to try again.");
 addEventListener("error", e => { if (e.filename === location.href.split("#")[0]) glitch(); });
 addEventListener("unhandledrejection", e => { if (e.reason instanceof TypeError && !/fetch|load|network/i.test(e.reason.message) || e.reason instanceof ReferenceError) glitch(); });
 (() => {
   let boxed = window.origin === "null" || window.top !== window.self;
   try { localStorage.getItem("x"); } catch (e) { boxed = true; }
-  if (boxed) showDown("Callrooms is running inside a preview or sandbox. Open the link below in your browser.");
+  if (boxed) showDown("Callrooms is running inside a preview or sandbox. Tap Retry to open it in your browser.");
 })();
 </script>
 <main>
@@ -379,19 +402,66 @@ addEventListener("unhandledrejection", e => { if (e.reason instanceof TypeError 
   </section>
 
   <section id="settings" hidden>
-    <h1>Settings</h1>
-    <label class="chk"><input type="checkbox" id="pttbox"> Push to talk</label>
-    <p class="hint">Your mic stays muted in calls. Hold the mic button (or the space bar) to talk, and let go to mute.</p>
-    <label class="chk"><input type="checkbox" id="wakebox"> Say “Hey Otis” to add Otis</label>
-    <p class="hint">When on, saying “Hey Otis” in a call brings Otis in. Turn it off to add Otis with the button only.</p>
-    <label class="chk"><input type="checkbox" id="sndbox"> Join and leave sounds</label>
-    <div class="field"><label for="micsel">Microphone</label><select id="micsel"></select></div>
-    <div class="field" id="f-spk"><label for="spksel">Speaker</label><select id="spksel"></select></div>
-    <button class="btn alt" id="devs" type="button">Find my devices</button>
-    <div class="msg" id="smsg" role="alert"></div>
-    <button class="btn alt" id="sout" type="button">Sign out</button>
-    <button class="btn alt" id="sdel" type="button">Delete account</button>
-    <p class="foot"><button class="link" id="sback" type="button">Back</button></p>
+    <div class="shead">
+      <button class="sarrow" id="sback" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h1 id="stitle">Settings</h1>
+      <span></span>
+    </div>
+
+    <div id="s-main">
+      <div class="ssearch">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="ssearch" type="search" placeholder="Search for a setting..." autocomplete="off" enterkeyhint="search" aria-label="Search for a setting">
+      </div>
+      <ul class="slist" id="slist">
+      <li data-k="account profile username picture name sign out log out account"><button class="srow" type="button" data-pane="account"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Account</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>
+      <li data-k="notifications sounds join leave notifications"><button class="srow" type="button" data-pane="notif"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span>Notifications</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>
+      <li data-k="audio voice microphone mic speaker push to talk hey otis wake devices audio & voice"><button class="srow" type="button" data-pane="audio"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0014 0v-1M12 18v4"/></svg><span>Audio & Voice</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>
+      <li data-k="privacy security delete account privacy & security"><button class="srow" type="button" data-pane="privacy"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Privacy & Security</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>
+      <li data-k="help support tips how to help and support"><button class="srow" type="button" data-pane="help"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>Help and Support</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>
+      <li data-k="about callrooms otis version about"><button class="srow" type="button" data-pane="about"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h0"/></svg><span>About</span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>
+      </ul>
+      <p class="hint" id="snone" hidden style="margin-top:18px;text-align:center">No settings found.</p>
+    </div>
+
+    <div class="spane" id="p-account" hidden>
+      <button class="btn alt" id="sprof" type="button" style="margin-top:0">Your profile</button>
+      <button class="btn alt" id="sout" type="button">Sign out</button>
+    </div>
+
+    <div class="spane" id="p-notif" hidden>
+      <label class="chk"><input type="checkbox" id="sndbox"> Join and leave sounds</label>
+      <p class="hint">Plays a short sound when someone joins or leaves your call.</p>
+    </div>
+
+    <div class="spane" id="p-audio" hidden>
+      <label class="chk"><input type="checkbox" id="pttbox"> Push to talk</label>
+      <p class="hint">Your mic stays muted in calls. Hold the mic button (or the space bar) to talk, and let go to mute.</p>
+      <label class="chk"><input type="checkbox" id="wakebox"> Say “Hey Otis” to add Otis</label>
+      <p class="hint">When on, saying “Hey Otis” in a call brings Otis in. Turn it off to add Otis with the button only.</p>
+      <div class="field"><label for="micsel">Microphone</label><select id="micsel"></select></div>
+      <div class="field" id="f-spk"><label for="spksel">Speaker</label><select id="spksel"></select></div>
+      <button class="btn alt" id="devs" type="button">Find my devices</button>
+    </div>
+
+    <div class="spane" id="p-privacy" hidden>
+      <p class="hint">Deleting your account removes your rooms and profile for good. This can’t be undone.</p>
+      <button class="btn alt" id="sdel" type="button" style="margin-top:0">Delete account</button>
+    </div>
+
+    <div class="spane" id="p-help" hidden>
+      <p class="hint">Open a room link and you are in the call. Use the link button in a call to invite a friend.</p>
+      <p class="hint">Can’t be heard? Check your microphone in Audio &amp; Voice, then tap Find my devices.</p>
+      <p class="hint">Say “Hey Otis” or tap the otis button to bring the AI guest into your call.</p>
+    </div>
+
+    <div class="spane about" id="p-about" hidden>
+      <p class="hint" style="color:var(--text);font-size:16px;margin-bottom:8px">Callrooms</p>
+      <p class="hint">Voice rooms with your friends. Open a link and you are in the call.</p>
+      <p class="hint"><a href="https://glorpleourple-sudo.github.io/Callrooms/" target="_blank" rel="noopener">glorpleourple-sudo.github.io/Callrooms</a></p>
+    </div>
+
+    <div class="msg" id="smsg" role="alert" style="margin-top:12px"></div>
   </section>
 
   <section id="create" hidden>
@@ -456,7 +526,7 @@ function clearInvite(){ invite = null; try { localStorage.removeItem("invite"); 
 const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 if (!sb) $("demo").hidden = false;
-if (!window.supabase) showDown("Part of the app didn't load. Check your connection and restart.");
+if (!window.supabase) showDown("Part of the app didn't load. Check your connection and tap Retry.");
 
 let mode = "login";
 function say(t, ok){ $("msg").textContent = t; $("msg").className = "msg" + (ok ? " ok" : ""); }
@@ -596,9 +666,26 @@ async function loadDevices(ask) {
 $("gear").onclick = () => {
   $("pttbox").checked = ptt; $("wakebox").checked = wakeOn; $("sndbox").checked = sndOn; $("smsg").textContent = "";
   $("f-spk").hidden = !("setSinkId" in HTMLMediaElement.prototype);
-  show("settings"); loadDevices(false);
+  $("ssearch").value = ""; sFilter(""); sOpen(""); show("settings");
 };
-$("sback").onclick = () => show("home");
+const sNames = { account: "Account", notif: "Notifications", audio: "Audio & Voice", privacy: "Privacy & Security", help: "Help and Support", about: "About" };
+let sCur = "";
+function sOpen(p) {
+  sCur = p; $("s-main").hidden = !!p;
+  Object.keys(sNames).forEach(k => $("p-" + k).hidden = k !== p);
+  $("stitle").textContent = p ? sNames[p] : "Settings"; $("smsg").textContent = "";
+  if (p === "audio") loadDevices(false);
+  window.scrollTo(0, 0);
+}
+function sFilter(q) {
+  q = q.trim().toLowerCase(); let n = 0;
+  document.querySelectorAll("#slist li").forEach(li => { const hit = !q || li.dataset.k.includes(q); li.hidden = !hit; if (hit) n++; });
+  $("snone").hidden = n > 0;
+}
+document.querySelectorAll(".srow").forEach(b => b.onclick = () => sOpen(b.dataset.pane));
+$("ssearch").oninput = () => sFilter($("ssearch").value);
+$("sprof").onclick = () => $("me").onclick();
+$("sback").onclick = () => sCur ? sOpen("") : show("home");
 $("pttbox").onchange = () => { ptt = $("pttbox").checked; lsSet("ptt", ptt ? "1" : "0"); };
 $("wakebox").onchange = () => { wakeOn = $("wakebox").checked; lsSet("wake", wakeOn ? "1" : "0"); aiBtn(); };
 $("sndbox").onchange = () => { sndOn = $("sndbox").checked; lsSet("snd", sndOn ? "1" : "0"); };
