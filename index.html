@@ -628,7 +628,11 @@ $("reset-send").onclick = async () => {
 
 
 let uname = "", uid = "", ch = null, stream = null, pid = "", peers = {};
-const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+/* STUN finds a direct path; TURN relays the audio when no direct path works. The openrelay credentials are a free public test relay: swap in your own TURN server (Metered, Cloudflare, Twilio) for real use. */
+const ICE = { iceServers: [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp"], username: "openrelayproject", credential: "openrelayproject" }
+] };
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
 function show(id){ document.title = id === "call" ? ($("cname").textContent ? $("cname").textContent + " · Callrooms" : "Callrooms") : id === "auth" ? "Sign in to Callrooms" : "Callrooms"; document.body.classList.toggle("incall", id === "call"); ["auth","reset","gate","admin","home","profile","create","call"].forEach(x => $(x).hidden = x !== id); }
 
@@ -771,15 +775,16 @@ function mkpc(id){
   const pc = new RTCPeerConnection(ICE); pc.q = [];
   pc.addTrack(outTrack || stream.getAudioTracks()[0], stream);
   pc.onicecandidate = e => { if (e.candidate) send(id, "ice", e.candidate.toJSON()); };
+  pc.onconnectionstatechange = () => { const st = pc.connectionState; if (st === "connected") kmsg(""); if (st === "failed") { kmsg("Could not connect to " + nameOf(id) + ". Retrying..."); try { pc.restartIce(); } catch (e) {} if (pid < id) offer(id, true); } };
   pc.ontrack = e => {
     let a = $("a" + id);
     if (!a) { a = mk("audio"); a.id = "a" + id; a.autoplay = true; a.playsInline = true; $("audios").append(a); }
-    a.srcObject = e.streams[0]; meters[id] = meter(e.streams[0]); a.play().catch(() => {}); aiHear(e.streams[0]);
+    a.srcObject = e.streams[0]; a.volume = 1; a.muted = false; meters[id] = meter(e.streams[0]); a.play().catch(() => kmsg("Tap anywhere to turn on sound.")); aiHear(e.streams[0]);
   };
   return peers[id] = pc;
 }
 function drop(id){ if (peers[id]) { peers[id].close(); delete peers[id]; } delete meters[id]; delete muted[id]; const a = $("a" + id); if (a) a.remove(); }
-async function offer(id){ const pc = mkpc(id), o = await pc.createOffer(); await pc.setLocalDescription(o); send(id, "offer", { type: o.type, sdp: o.sdp }); }
+async function offer(id, restart){ const pc = mkpc(id), o = await pc.createOffer(restart ? { iceRestart: true } : undefined); await pc.setLocalDescription(o); send(id, "offer", { type: o.type, sdp: o.sdp }); }
 async function onSig({ to, from, type, data }){
   if (to !== pid) return;
   const pc = mkpc(from);
@@ -790,6 +795,23 @@ async function onSig({ to, from, type, data }){
   } catch (e) {}
 }
 let ac = null, meters = {}, muted = {}, mic = null, avatar = "", timer = 0, frame = 0;
+const wakeAudio = () => { if (ac && ac.state !== "running") ac.resume(); document.querySelectorAll("#audios audio").forEach(x => { if (x.paused) x.play().then(() => kmsg("")).catch(() => {}); }); };
+["pointerdown", "touchend", "keydown"].forEach(t => addEventListener(t, wakeAudio, { passive: true }));
+/* debug panel: tap the call name 3 times to show or hide each person's connection state */
+let dbgOn = false, dbgEl = null, dbgTaps = [];
+document.addEventListener("click", e => {
+  if (!e.target.closest || !e.target.closest("#cname")) return;
+  const n = Date.now(); dbgTaps = dbgTaps.filter(t => n - t < 900); dbgTaps.push(n);
+  if (dbgTaps.length < 3) return;
+  dbgTaps = []; dbgOn = !dbgOn;
+  if (!dbgEl) { dbgEl = mk("pre"); dbgEl.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:99999;margin:0;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.85);color:#8f8;font:11px/1.4 monospace;max-width:92vw;white-space:pre-wrap;pointer-events:none"; document.body.append(dbgEl); }
+  dbgEl.hidden = !dbgOn;
+});
+setInterval(() => {
+  if (!dbgOn || !dbgEl) return;
+  const rows = Object.entries(peers).map(([id, pc]) => { const a = $("a" + id); return nameOf(id) + ": " + pc.connectionState + " | ice " + pc.iceConnectionState + " | audio " + (a ? (a.paused ? "paused" : "playing") : "none yet"); });
+  dbgEl.textContent = rows.length ? rows.join("\n") : "no connections yet";
+}, 500);
 function meter(ms){
   const an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(ms).connect(an);
   const d = new Uint8Array(an.fftSize);
